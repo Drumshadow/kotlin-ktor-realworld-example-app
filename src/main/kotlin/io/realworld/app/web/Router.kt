@@ -32,6 +32,7 @@ fun Route.profiles(profileController: ProfileController) {
             get { profileController.get(this.context) }
         }
         authenticate {
+            get("stats") { profileController.stats(this.context) }
             route("follow") {
                 post { profileController.follow(this.context) }
                 delete { profileController.unfollow(this.context) }

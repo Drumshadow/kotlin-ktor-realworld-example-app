@@ -111,6 +111,18 @@ class UserRepository {
         }
     }
 
+    fun countFollowers(userId: Long): Int {
+        return transaction {
+            Follows.select { Follows.user eq userId }.count()
+        }
+    }
+
+    fun countFollowing(userId: Long): Int {
+        return transaction {
+            Follows.select { Follows.follower eq userId }.count()
+        }
+    }
+
     fun follow(email: String, usernameToFollow: String): User {
         val user = findByEmail(email) ?: throw NotFoundException("Email not found to follow")
         val userToFollow = findByUsername(usernameToFollow) ?: throw NotFoundException("Username not found to follow")
