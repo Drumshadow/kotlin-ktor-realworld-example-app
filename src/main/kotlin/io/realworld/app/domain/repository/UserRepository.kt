@@ -98,15 +98,28 @@ class UserRepository {
     }
 
     fun findIsFollowUser(email: String, userIdToFollow: Long): Boolean {
+        // A follow is stored as (user = the followed user, follower = who follows) — see follow().
         return transaction {
             Users.join(Follows, JoinType.INNER,
                 additionalConstraint = {
-                    Follows.user eq Users.id and (Follows.follower eq userIdToFollow)
+                    Follows.user eq userIdToFollow and (Follows.follower eq Users.id)
                 })
                 .select {
                     Users.email eq email
                 }
                 .count() > 0
+        }
+    }
+
+    fun countFollowers(userId: Long): Int {
+        return transaction {
+            Follows.select { Follows.user eq userId }.count()
+        }
+    }
+
+    fun countFollowing(userId: Long): Int {
+        return transaction {
+            Follows.select { Follows.follower eq userId }.count()
         }
     }
 
@@ -128,7 +141,7 @@ class UserRepository {
             ?: throw NotFoundException("Username not found to unfollow")
         transaction {
             Follows.deleteWhere {
-                Follows.user eq user.id!! and (Follows.follower eq userToUnfollow.id!!)
+                Follows.user eq userToUnfollow.id!! and (Follows.follower eq user.id!!)
             }
         }
         return userToUnfollow

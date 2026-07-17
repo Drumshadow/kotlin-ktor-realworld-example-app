@@ -1,0 +1,38 @@
+name: Claude Code
+
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+jobs:
+  claude:
+    if: contains(github.event.issue.body, '@claude') || contains(github.event.comment.body, '@claude')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # JDK so the agent can run ./gradlew build to verify its changes
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Use the workflow's built-in token instead of the Claude GitHub App,
+          # whose installation is gated behind Claude Team/Enterprise plans.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          # Part 3 test-generation work builds on the feature branch, not master
+          base_branch: feature/profile-stats
+          claude_args: '--allowedTools "Bash(./gradlew:*)"'
