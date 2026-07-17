@@ -11,6 +11,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.jackson.jackson
 import io.ktor.response.respond
 import io.ktor.routing.Routing
+import io.ktor.routing.route
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.ApplicationEngine
 import io.ktor.server.engine.ApplicationEngineFactory
@@ -19,6 +20,8 @@ import io.ktor.server.engine.EngineAPI
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.util.KtorExperimentalAPI
+import io.realworld.app.domain.exceptions.NotFoundException
+import io.realworld.app.domain.exceptions.UnauthorizedException
 import io.realworld.app.utils.JwtProvider
 import io.realworld.app.web.ErrorResponse
 import io.realworld.app.web.articles
@@ -80,18 +83,29 @@ fun Application.mainModule() {
         }
     }
     install(StatusPages) {
-        exception(Exception::class.java) {
-            val errorResponse = ErrorResponse(mapOf("error" to listOf("detail", this.toString())))
+        exception<NotFoundException> { cause ->
+            context.respond(HttpStatusCode.NotFound, ErrorResponse(mapOf("body" to listOf(cause.message))))
+        }
+        exception<UnauthorizedException> { cause ->
+            context.respond(HttpStatusCode.Unauthorized, ErrorResponse(mapOf("body" to listOf(cause.message))))
+        }
+        exception<IllegalArgumentException> { cause ->
+            context.respond(HttpStatusCode.UnprocessableEntity, ErrorResponse(mapOf("body" to listOf(cause.message))))
+        }
+        exception<Exception> { cause ->
             context.respond(
-                HttpStatusCode.InternalServerError, errorResponse
+                HttpStatusCode.InternalServerError,
+                ErrorResponse(mapOf("body" to listOf(cause.message ?: cause.toString())))
             )
         }
     }
 
     install(Routing) {
-        users(userController)
-        profiles(profileController)
-        articles(articleController, commentController)
-        tags(tagController)
+        route("api") {
+            users(userController)
+            profiles(profileController)
+            articles(articleController, commentController)
+            tags(tagController)
+        }
     }
 }

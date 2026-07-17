@@ -6,3 +6,8 @@ data class Profile(val username: String? = null,
                    val bio: String? = null,
                    val image: String? = null,
                    val following: Boolean = false)
+
+data class StatsDTO(val stats: Stats)
+
+data class Stats(val followersCount: Int = 0,
+                 val followingCount: Int = 0)

@@ -1,35 +1,51 @@
-# This workflow uses actions that are not certified by GitHub.
-# They are provided by a third-party and are governed by
-# separate terms of service, privacy policy, and support
-# documentation.
-# This workflow will build a Java project with Gradle and cache/restore any dependencies to improve the workflow execution time
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-java-with-gradle
-
 name: CI with Gradle
 
 on:
   push:
-    branches: [ "master" ]
+    branches: [ "master", "main" ]
   pull_request:
-    branches: [ "master" ]
+    branches: [ "master", "main" ]
 
 permissions:
   contents: read
+  checks: write        # allow the JUnit reporter to publish check annotations
+  pull-requests: write # annotate the PR with test results
 
 jobs:
   build:
-
+    name: Build & Test (JDK ${{ matrix.java }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false   # let one JDK's result stand even if the other fails
+      matrix:
+        java: [ '17', '21' ]
 
     steps:
-    - uses: actions/checkout@v3
-    - name: Set up JDK
-      uses: actions/setup-java@v3
-      with:
-        java-version: '16'
-        distribution: temurin
-    - name: Setup Gradle
-      uses: gradle/gradle-build-action@v2
-    
-    - name: Execute Gradle build
-      run: ./gradlew build
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ matrix.java }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4   # dependency + wrapper caching is built in
+
+      - name: Build and test
+        run: ./gradlew build --stacktrace
+
+      - name: Publish test report
+        uses: mikepenz/action-junit-report@v5
+        if: always()   # publish results even when the build step fails
+        with:
+          report_paths: '**/build/test-results/test/TEST-*.xml'
+          check_name: JUnit Report (JDK ${{ matrix.java }})
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-jdk${{ matrix.java }}
+          path: build/reports/tests/test
+          if-no-files-found: ignore

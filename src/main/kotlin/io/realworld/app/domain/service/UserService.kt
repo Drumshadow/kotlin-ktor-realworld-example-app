@@ -1,6 +1,7 @@
 package io.realworld.app.domain.service
 
 import io.realworld.app.domain.Profile
+import io.realworld.app.domain.Stats
 import io.realworld.app.domain.User
 import io.realworld.app.domain.exceptions.NotFoundException
 import io.realworld.app.domain.exceptions.UnauthorizedException
@@ -34,15 +35,25 @@ class UserService(private val jwtProvider: JwtProvider, private val userReposito
         return user.copy(token = generateJwtToken(user))
     }
 
-    fun getProfileByUsername(email: String, usernameFollowing: String): Profile {
+    fun getProfileByUsername(email: String?, usernameFollowing: String): Profile {
         return userRepository.findByUsername(usernameFollowing).let { user ->
             user ?: throw NotFoundException("User not found to find.")
-            Profile(user.username, user.bio, user.image, userRepository.findIsFollowUser(email, user.id!!))
+            Profile(user.username, user.bio, user.image,
+                email?.let { userRepository.findIsFollowUser(it, user.id!!) } ?: false)
         }
     }
 
     fun update(email: String, user: User): User? {
         return userRepository.update(email, user)
+    }
+
+    fun getStatsByUsername(username: String): Stats {
+        val user = userRepository.findByUsername(username)
+            ?: throw NotFoundException("User not found to get stats.")
+        return Stats(
+            followersCount = userRepository.countFollowers(user.id!!),
+            followingCount = userRepository.countFollowing(user.id!!)
+        )
     }
 
     private fun generateJwtToken(user: User): String? {
