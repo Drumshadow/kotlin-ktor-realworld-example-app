@@ -42,8 +42,19 @@ application {
     mainClass = 'io.realworld.app.AppKt'
 }
 
-kotlin {
-    jvmToolchain(17)
+// Target JDK 17 bytecode without pinning a toolchain, so the CI matrix can
+// compile and run the tests on the ambient JDK (17 and 21) rather than forcing
+// every leg back onto a single JVM. Local builds need JDK 17 or newer.
+// Java and Kotlin targets must agree or Gradle's target-validation fails.
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+    kotlinOptions {
+        jvmTarget = "17"
+    }
 }
 
 test {
