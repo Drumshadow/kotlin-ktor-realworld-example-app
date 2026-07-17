@@ -30,6 +30,9 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Use the workflow's built-in token instead of the Claude GitHub App,
+          # whose installation is gated behind Claude Team/Enterprise plans.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           # Part 3 test-generation work builds on the feature branch, not master
           base_branch: feature/profile-stats
           claude_args: '--allowedTools "Bash(./gradlew:*)"'
