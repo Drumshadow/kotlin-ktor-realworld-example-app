@@ -34,10 +34,11 @@ class UserService(private val jwtProvider: JwtProvider, private val userReposito
         return user.copy(token = generateJwtToken(user))
     }
 
-    fun getProfileByUsername(email: String, usernameFollowing: String): Profile {
+    fun getProfileByUsername(email: String?, usernameFollowing: String): Profile {
         return userRepository.findByUsername(usernameFollowing).let { user ->
             user ?: throw NotFoundException("User not found to find.")
-            Profile(user.username, user.bio, user.image, userRepository.findIsFollowUser(email, user.id!!))
+            Profile(user.username, user.bio, user.image,
+                email?.let { userRepository.findIsFollowUser(it, user.id!!) } ?: false)
         }
     }
 
